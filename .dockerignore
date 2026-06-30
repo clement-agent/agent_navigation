@@ -1,0 +1,26 @@
+# Contexte de build : on n'embarque que le strict necessaire dans l'image.
+.git/
+.gitignore
+.venv/
+venv/
+env/
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+tests/
+notes/
+*.md
+requirements-dev.txt
+
+.env
+*.local
+.vscode/
+.idea/
+.DS_Store
