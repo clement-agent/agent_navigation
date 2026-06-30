@@ -142,24 +142,25 @@ class NavigationPlanner:
     async def _collect_pois(
         self, category: POICategory, base_route: RouteGeometry
     ) -> list[POI]:
-        """Recherche des POI autour de plusieurs points de la route, dedupliques."""
+        """Recherche des POI le long de la route, dedupliques (un seul appel)."""
 
         anchors = sample_points(base_route.points, self._sample_fractions)
+        if not anchors:
+            return []
+        found = await self._places.search(
+            category, anchors, radius_m=self._search_radius_m
+        )
         seen: set[tuple[str, int, int]] = set()
         collected: list[POI] = []
-        for anchor in anchors:
-            found = await self._places.search(
-                category, anchor, radius_m=self._search_radius_m
+        for poi in found:
+            key = (
+                poi.name,
+                round(poi.location.lat * 1000),
+                round(poi.location.lon * 1000),
             )
-            for poi in found:
-                key = (
-                    poi.name,
-                    round(poi.location.lat * 1000),
-                    round(poi.location.lon * 1000),
-                )
-                if key not in seen:
-                    seen.add(key)
-                    collected.append(poi)
+            if key not in seen:
+                seen.add(key)
+                collected.append(poi)
         return collected
 
     @staticmethod
