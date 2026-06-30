@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-navigation-saas"
-version = "0.1.0"
+version = "0.1.1"
 description = "Navigation assistee par IA - V0 pre-MVP (dispatch regex, APIs open-source)"
 requires-python = ">=3.12"
 
