@@ -29,12 +29,17 @@ class RoutingService(Protocol):
 
 
 class PlacesService(Protocol):
-    """Recherche des POI d'une categorie autour d'un point."""
+    """Recherche des POI d'une categorie autour d'un ou plusieurs points.
+
+    Accepter plusieurs centres permet de couvrir tout un trajet en un seul
+    appel reseau (au lieu d'un appel par point), ce qui limite la charge sur
+    les serveurs publics.
+    """
 
     async def search(
         self,
         category: POICategory,
-        center: GeoPoint,
+        centers: list[GeoPoint],
         radius_m: int = 3000,
-        limit: int = 20,
+        limit: int = 40,
     ) -> list[POI]: ...

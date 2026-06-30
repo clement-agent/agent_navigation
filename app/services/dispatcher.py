@@ -63,7 +63,7 @@ class ToolDispatcher:
 
     async def _handle_places(self, command: Command) -> AskResponse:
         near = await self._geocoding.geocode(command.params["place"])
-        items = await self._places.search(command.params["category"], near.location)
+        items = await self._places.search(command.params["category"], [near.location])
         return AskResponse(
             tool=command.tool,
             parameters=command.params,

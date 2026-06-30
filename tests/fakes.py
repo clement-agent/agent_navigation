@@ -58,14 +58,14 @@ class FakePlacesService:
 
     def __init__(self, table: dict[POICategory, list[POI]]) -> None:
         self._table = table
-        self.calls: list[tuple[POICategory, GeoPoint]] = []
+        self.calls: list[tuple[POICategory, list[GeoPoint]]] = []
 
     async def search(
         self,
         category: POICategory,
-        center: GeoPoint,
+        centers: list[GeoPoint],
         radius_m: int = 3000,
-        limit: int = 20,
+        limit: int = 40,
     ) -> list[POI]:
-        self.calls.append((category, center))
+        self.calls.append((category, centers))
         return list(self._table.get(category, []))

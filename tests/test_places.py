@@ -5,15 +5,17 @@ from __future__ import annotations
 from urllib.parse import parse_qs
 
 import httpx
+import pytest
 import respx
 
 from app.schemas.navigation import GeoPoint, POICategory
+from app.services.errors import PlacesError
 from app.services.places import OVERPASS_URL, OverpassPlacesService
 
-CENTER = GeoPoint(lat=47.0, lon=3.5)
+CENTERS = [GeoPoint(lat=47.0, lon=3.5), GeoPoint(lat=46.0, lon=4.0)]
 
 
-async def test_search_parses_nodes_and_ways_and_skips_missing_coords():
+async def test_search_parses_nodes_and_centers_and_skips_missing_coords():
     payload = {
         "elements": [
             {"type": "node", "lat": 47.0, "lon": 3.5, "tags": {"name": "Station A"}},
@@ -26,14 +28,27 @@ async def test_search_parses_nodes_and_ways_and_skips_missing_coords():
         respx.post(OVERPASS_URL).mock(return_value=httpx.Response(200, json=payload))
         async with httpx.AsyncClient() as client:
             service = OverpassPlacesService(client)
-            results = await service.search(POICategory.GAS_STATION, CENTER)
+            results = await service.search(POICategory.GAS_STATION, CENTERS)
 
     names = [poi.name for poi in results]
     assert names == ["Station A", "Station B", "(sans nom)"]
     assert all(poi.category == POICategory.GAS_STATION for poi in results)
 
 
-async def test_search_builds_query_with_correct_osm_tag():
+async def test_search_empty_centers_returns_empty_without_call():
+    with respx.mock:
+        route = respx.post(OVERPASS_URL).mock(
+            return_value=httpx.Response(200, json={"elements": []})
+        )
+        async with httpx.AsyncClient() as client:
+            service = OverpassPlacesService(client)
+            results = await service.search(POICategory.CAFE, [])
+
+    assert results == []
+    assert route.call_count == 0
+
+
+async def test_search_builds_union_query_for_all_centers():
     captured: dict[str, str] = {}
 
     def _capture(request: httpx.Request) -> httpx.Response:
@@ -45,7 +60,34 @@ async def test_search_builds_query_with_correct_osm_tag():
         respx.post(OVERPASS_URL).mock(side_effect=_capture)
         async with httpx.AsyncClient() as client:
             service = OverpassPlacesService(client)
-            await service.search(POICategory.HOTEL, CENTER, radius_m=1500)
+            await service.search(POICategory.HOTEL, CENTERS, radius_m=1500)
 
-    assert "tourism=hotel" in captured["body"]
-    assert "around:1500,47.0,3.5" in captured["body"]
+    body = captured["body"]
+    assert "tourism=hotel" in body
+    # Un seul appel doit contenir un "around" par centre.
+    assert body.count("around:1500") == len(CENTERS)
+
+
+async def test_search_retries_on_429_then_succeeds():
+    responses = [
+        httpx.Response(429),
+        httpx.Response(
+            200, json={"elements": [{"lat": 47.0, "lon": 3.5, "tags": {"name": "OK"}}]}
+        ),
+    ]
+    with respx.mock:
+        respx.post(OVERPASS_URL).mock(side_effect=responses)
+        async with httpx.AsyncClient() as client:
+            service = OverpassPlacesService(client, backoff_seconds=0)
+            results = await service.search(POICategory.RESTAURANT, CENTERS)
+
+    assert [poi.name for poi in results] == ["OK"]
+
+
+async def test_search_raises_after_exhausting_retries():
+    with respx.mock:
+        respx.post(OVERPASS_URL).mock(return_value=httpx.Response(504))
+        async with httpx.AsyncClient() as client:
+            service = OverpassPlacesService(client, max_attempts=2, backoff_seconds=0)
+            with pytest.raises(PlacesError):
+                await service.search(POICategory.RESTAURANT, CENTERS)
