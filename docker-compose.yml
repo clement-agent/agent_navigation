@@ -1,0 +1,16 @@
+# Orchestration locale de l'API (V0 pre-MVP).
+# Usage : docker compose up --build  ->  http://localhost:8000
+services:
+  api:
+    build: .
+    container_name: ai-navigation-api
+    ports:
+      - "8000:8000"
+    environment:
+      # Configuration surchargeable (voir app/core/config.py).
+      APP_NAME: "AI Navigation SaaS"
+      API_PREFIX: "/api"
+      # Cles preparees pour la V1 (Google / OpenAI), non utilisees en V0.
+      # OPENAI_API_KEY: ""
+      # GOOGLE_MAPS_API_KEY: ""
+    restart: unless-stopped
