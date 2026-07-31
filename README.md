@@ -91,9 +91,40 @@ app/
   api/
     deps.py                Injection de dépendances FastAPI
     routes/navigation.py   POST /api/navigation/ask
-frontend/index.html        UI (carte Leaflet + encart question)
+frontend/                  UI compilée (build de `web/`), servie en statique
+web/                       Source du frontend premium (React + Vite + Tailwind + Leaflet)
 tests/                     Suite TDD (pytest, couverture ≥ 80 %)
 notes/                     Décisions d'architecture (ADR)
+```
+
+## Frontend (React + Tailwind + Leaflet)
+
+Le frontend est une application **React 18 + Vite + Tailwind CSS + React-Leaflet**
+au design premium (fond aurora animé, glassmorphism, animations Framer Motion,
+carte sombre CARTO). Le code source vit dans [web/](web), et le **build** est
+généré dans [frontend/](frontend), servi tel quel par FastAPI — aucune étape
+Node n'est nécessaire pour lancer la démo.
+
+Intégration sans toucher au backend : Vite est configuré avec `base: '/static/'`
+et `build.outDir: '../frontend'`. Ainsi `frontend/index.html` est servi sur `/`
+et ses assets sur `/static/...` (mount statique existant).
+
+### Développer le frontend
+
+```bash
+cd web
+npm install
+npm run dev        # serveur Vite (proxy /api -> http://127.0.0.1:8000)
+```
+
+Lancer l'API en parallèle (`uvicorn app.main:app --reload`) pour que le proxy
+`/api` réponde.
+
+### Recompiler le frontend (après modification)
+
+```bash
+cd web
+npm run build      # régénère frontend/index.html + frontend/assets/
 ```
 
 ## Tests & couverture

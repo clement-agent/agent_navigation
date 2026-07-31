@@ -21,6 +21,14 @@ htmlcov/
 .mypy_cache/
 .ruff_cache/
 
+# Frontend (source Vite dans web/, build commité dans frontend/)
+web/node_modules/
+web/dist/
+web/.vite/
+web/vite.config.js
+web/vite.config.d.ts
+*.tsbuildinfo
+
 # OS / editor
 .DS_Store
 *.swp
